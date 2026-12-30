@@ -46,6 +46,21 @@ const albums = (list, key, href) => [...new Set(list.map(r => valueOf(r, key)))]
   return card(href(v), group, v, `${group.length} projects`, String(i + 1).padStart(2, '0'));
 });
 
+const INDUSTRIES = [['Agriculture', 'Agri-business & Farming'], ['Industrial', 'Manufacturing & Industry'], ['FMCG', 'Food & Consumer Goods'], ['Corporate', 'Corporate Events'], ['Technology', 'Tech & Innovation'], ['Real Estate', 'Property & Development']];
+
+function industries() {
+  const same = (a, b) => a.trim().toLowerCase() === b.toLowerCase();
+  const extra = values('sector').filter(v => !INDUSTRIES.some(([n]) => same(v, n))).map(v => [v, '']);
+  main.replaceChildren(
+    el('div', { className: 'hero' }, el('span', { textContent: 'INDUSTRIES' }), el('h1', { textContent: 'Industries We Serve.' }), el('p', { textContent: 'Deep expertise across diverse sectors.' })),
+    el('div', { className: 'industries' }, [...INDUSTRIES, ...extra].map(([name, sub], i) => {
+      const list = rows.filter(r => same(valueOf(r, 'sector'), name));
+      const pic = i < INDUSTRIES.length ? el('img', { className: 'cover', src: `img/${name.toLowerCase().replace(' ', '-')}.jpg`, alt: '' }) : cover(list);
+      return el('a', { className: 'item', href: '#s/' + enc(list[0] ? valueOf(list[0], 'sector') : name) }, pic,
+        el('div', {}, el('em', { textContent: String(i + 1).padStart(2, '0') }), el('b', { textContent: name }), el('small', { textContent: sub || `${list.length} projects` }), el('span', { textContent: '→', ariaHidden: 'true' })));
+    })));
+}
+
 function dashboard() {
   const year = new Date().getFullYear();
   const months = Array.from({ length: 12 }, (_, m) => rows.filter(r => { const d = new Date(r.created_at); return d.getFullYear() === year && d.getMonth() === m; }).length);
@@ -113,7 +128,7 @@ function edit(r = {}) {
   const inputs = fields.map(([k, label, required]) => {
     const i = el(['notes', 'challenge', 'solution', 'execution', 'results'].includes(k) ? 'textarea' : 'input', { name: k, value: r[k] || '', required: !!required });
     if (groups[k]) i.setAttribute('list', 'list-' + k);
-    return el('label', {}, label, i, groups[k] && el('datalist', { id: 'list-' + k }, [...new Set(rows.map(x => x[k]).filter(Boolean))].map(v => el('option', { value: v }))));
+    return el('label', {}, label, i, groups[k] && el('datalist', { id: 'list-' + k }, [...new Set([...(k === 'sector' ? INDUSTRIES.map(x => x[0]) : []), ...rows.map(x => x[k]).filter(Boolean)])].map(v => el('option', { value: v }))));
   });
   const keep = (r.files || []).map(f => ({ f, c: el('input', { type: 'checkbox', checked: true }) }));
   const picker = el('input', { type: 'file', multiple: true });
@@ -167,7 +182,7 @@ function route() {
   if (page === 'media') return main.replaceChildren(...head('Media Library', 'Images and videos'), grid(rows.flatMap(r => r.files.filter(isImage).map(f => card('#p/' + r.id, [{ files: [f] }], r.name, f.name)))));
   if (page === 'documents') return main.replaceChildren(...head('Documents', 'Reports, presentations and files'), el('section', { className: 'panel' }, rows.flatMap(r => r.files.filter(f => !isImage(f) && !isVideo(f)).map(f => fileRow(f, r.name)))));
   if (member && page !== 'industries') return dashboard();
-  main.replaceChildren(...head('Industries', 'Industry → Company → Project'), grid(albums(rows, 'sector', v => '#s/' + enc(v)), 'No work is on display yet.'));
+  industries();
 }
 
 function login() {

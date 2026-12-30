@@ -29,7 +29,12 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 24px}dt{color:var(--muted
 .stage img,.stage video{width:100%;border-radius:16px;aspect-ratio:16/10;object-fit:cover;background:#000}
 .thumbs{display:flex;gap:8px;overflow-x:auto;margin-top:8px}.thumbs button{padding:0;overflow:hidden;min-width:96px;height:66px}.thumbs img{width:100%;height:100%;object-fit:cover}
 dialog{border:0;border-radius:18px;width:min(640px,94vw);padding:26px}dialog::backdrop{background:#0009}form{display:grid;gap:10px}label{display:grid;gap:3px;font-weight:600}
-@media(max-width:800px){aside{position:static;width:auto}nav{display:flex;overflow-x:auto}.page{margin:0}header,main{padding-inline:16px}header{flex-wrap:wrap}}
+.hero{margin:-24px -32px 24px;padding:36px 32px;background:linear-gradient(90deg,var(--paper) 38%,#f7f5f100 72%),url(img/hero.jpg) right center/auto 100% no-repeat}
+.hero span{font-weight:800}.hero h1{font-size:clamp(30px,4vw,48px);margin:4px 0}.hero p{margin:0}
+.industries{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:20px}
+.industries .cover{aspect-ratio:310/115}.industries .item div{position:relative;padding-inline-end:64px}.industries small{min-height:1.6em}
+.industries .item span{position:absolute;right:16px;top:50%;translate:0 -50%;width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--gold);border-radius:50%}
+@media(max-width:800px){.hero{margin-inline:-16px;padding-inline:16px}aside{position:static;width:auto}nav{display:flex;overflow-x:auto}.page{margin:0}header,main{padding-inline:16px}header{flex-wrap:wrap}}
 </style>
 </head>
 <body>
