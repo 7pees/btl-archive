@@ -1,13 +1,13 @@
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id), main = $('main'), box = $('box');
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.flat().filter(x => x != null && x !== false)); return n; };
-const check = ({ data, error }) => { if (error) { alert('حصل خطأ: ' + error.message); throw error; } return data; };
-const groups = { sector: 'القطاع', client: 'العميل', type: 'نوع الشغل', year: 'السنة' };
+const check = ({ data, error }) => { if (error) { alert('Something went wrong: ' + error.message); throw error; } return data; };
+const groups = { sector: 'Sector', client: 'Client', type: 'Work type', year: 'Year' };
 let rows = [], urls = {}, group = 'sector', member = false, query = '', filters = {};
 
 const isImage = f => f.type?.startsWith('image/');
 const urlOf = f => f.url || urls[f.path];
-const valueOf = (r, k) => r[k] || 'غير محدد';
+const valueOf = (r, k) => r[k] || 'Not specified';
 const values = k => [...new Set(rows.map(r => valueOf(r, k)))].sort();
 const norm = s => String(s ?? '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 const matches = r => {
@@ -31,19 +31,19 @@ async function load() {
 
 const cover = list => {
   const f = list.flatMap(r => r.files).find(isImage);
-  return f ? el('img', { className: 'cover', src: urlOf(f), alt: '', loading: 'lazy' }) : el('div', { className: 'cover', textContent: 'بدون صورة' });
+  return f ? el('img', { className: 'cover', src: urlOf(f), alt: '', loading: 'lazy' }) : el('div', { className: 'cover', textContent: 'No image' });
 };
 const card = (href, list, title, sub, folder) => el('a', { href, className: 'item' + (folder ? ' folder' : '') }, cover(list), el('div', {}, el('b', { textContent: title }), el('small', { textContent: sub })));
-const projectCard = r => card('#p/' + r.id, [r], r.name, [r.client, r.year, member && r.shared && 'ظاهر للزوار'].filter(Boolean).join('، '));
+const projectCard = r => card('#p/' + r.id, [r], r.name, [r.client, r.year, member && r.shared && 'Visible to visitors'].filter(Boolean).join('، '));
 
 function results(grid, count) {
   const found = rows.filter(matches), searching = query || Object.values(filters).some(Boolean);
-  count.textContent = searching ? `${found.length} مشروع` : `${rows.length} مشروع في الأرشيف`;
-  if (!found.length) return grid.replaceChildren(el('p', { textContent: rows.length ? 'مفيش نتايج. جرّب كلمة تانية أو شيل الفلاتر.' : member ? 'الأرشيف فاضي. ابدأ بزرار "ارفع شغل".' : 'مفيش شغل معروض دلوقتي.' }));
+  count.textContent = searching ? `${found.length} projects found` : `${rows.length} projects in the archive`;
+  if (!found.length) return grid.replaceChildren(el('p', { textContent: rows.length ? 'No results. Try another word or clear the filters.' : member ? 'The archive is empty. Start with "Upload work".' : 'No work is on display yet.' }));
   if (searching) return grid.replaceChildren(...found.map(projectCard));
   grid.replaceChildren(...values(group).map(v => {
     const list = rows.filter(r => valueOf(r, group) === v);
-    return card(`#a/${group}/${encodeURIComponent(v)}`, list, v, `${list.length} مشروع`, true);
+    return card(`#a/${group}/${encodeURIComponent(v)}`, list, v, `${list.length} projects`, true);
   }));
 }
 
@@ -55,18 +55,18 @@ function home() {
   };
   main.replaceChildren(
     el('div', { className: 'bar' },
-      el('input', { type: 'search', placeholder: 'دوّر بالمشروع، العميل، المكان، اسم الملف...', value: query, oninput: e => { query = e.target.value.trim(); redraw(); } }),
-      member && el('button', { className: 'gold', textContent: 'ارفع شغل', onclick: () => edit() })),
+      el('input', { type: 'search', placeholder: 'Search project, client, place, file name...', value: query, oninput: e => { query = e.target.value.trim(); redraw(); } }),
+      member && el('button', { className: 'gold', textContent: 'Upload work', onclick: () => edit() })),
     el('div', { className: 'bar' },
-      select('الألبومات حسب', Object.entries(groups).map(([k, t]) => [k, 'ألبومات حسب ' + t]), group, v => group = v),
-      Object.entries(groups).map(([k, t]) => select(t, [['', t + ': الكل'], ...values(k).map(v => [v, v])], filters[k] || '', v => filters[k] = v))),
+      select('Albums by', Object.entries(groups).map(([k, t]) => [k, 'Albums by ' + t.toLowerCase()]), group, v => group = v),
+      Object.entries(groups).map(([k, t]) => select(t, [['', t + ': All'], ...values(k).map(v => [v, v])], filters[k] || '', v => filters[k] = v))),
     count, grid);
   redraw();
 }
 
 function album(key, value) {
   const list = rows.filter(r => valueOf(r, key) === value);
-  main.replaceChildren(el('p', {}, el('a', { href: '#', textContent: 'كل الألبومات' })), el('h1', { textContent: value }), el('div', { className: 'grid' }, list.map(projectCard)));
+  main.replaceChildren(el('p', {}, el('a', { href: '#', textContent: 'All albums' })), el('h1', { textContent: value }), el('div', { className: 'grid' }, list.map(projectCard)));
 }
 
 function project(r) {
@@ -74,17 +74,17 @@ function project(r) {
   const images = r.files.filter(isImage), others = r.files.filter(f => !isImage(f));
   const link = (f, ...kids) => el('a', { href: /^(https?):/.test(urlOf(f)) ? urlOf(f) : '#', target: '_blank', rel: 'noopener' }, ...kids);
   main.replaceChildren(
-    el('p', {}, el('a', { href: '#', textContent: 'كل الألبومات' })), el('h1', { textContent: r.name }),
+    el('p', {}, el('a', { href: '#', textContent: 'All albums' })), el('h1', { textContent: r.name }),
     el('p', { textContent: [r.client, r.sector, r.type, r.place, r.year].filter(Boolean).join('، ') }),
     el('p', { textContent: r.notes || '', style: 'white-space:pre-wrap' }),
-    member && el('div', { className: 'bar' }, el('button', { textContent: 'تعديل أو إضافة ملفات', onclick: () => edit(r) }),
-      el('button', { className: 'del', textContent: 'حذف المشروع', onclick: () => remove(r) })),
+    member && el('div', { className: 'bar' }, el('button', { textContent: 'Edit or add files', onclick: () => edit(r) }),
+      el('button', { className: 'del', textContent: 'Delete project', onclick: () => remove(r) })),
     el('div', { className: 'grid' }, images.map(f => link(f, el('img', { className: 'cover', src: urlOf(f), alt: f.name })))),
     el('ul', {}, others.map(f => el('li', {}, link(f, f.name)))));
 }
 
 async function remove(r) {
-  if (!confirm(`تحذف "${r.name}" وكل ملفاته؟`)) return;
+  if (!confirm(`Delete "${r.name}" and all its files?`)) return;
   check(await db.from('archive_projects').delete().eq('id', r.id));
   const paths = r.files.map(f => f.path).filter(Boolean);
   if (paths.length) check(await db.storage.from('archive').remove(paths));
@@ -92,7 +92,7 @@ async function remove(r) {
 }
 
 function edit(r = {}) {
-  const fields = [['name', 'اسم المشروع', 1], ['client', 'العميل', 1], ['sector', 'القطاع', 1], ['type', 'نوع الشغل', 1], ['place', 'المكان'], ['year', 'السنة'], ['notes', 'ملاحظات']];
+  const fields = [['name', 'Project name', 1], ['client', 'Client', 1], ['sector', 'Sector', 1], ['type', 'Work type', 1], ['place', 'Place'], ['year', 'Year'], ['notes', 'Notes']];
   const inputs = fields.map(([k, label, required]) => {
     const i = el(k === 'notes' ? 'textarea' : 'input', { name: k, value: r[k] || '', required: !!required });
     if (groups[k]) i.setAttribute('list', 'list-' + k);
@@ -101,14 +101,14 @@ function edit(r = {}) {
   const keep = (r.files || []).map(f => ({ f, c: el('input', { type: 'checkbox', checked: true }) }));
   const picker = el('input', { type: 'file', multiple: true });
   const share = el('input', { type: 'checkbox', checked: !!r.shared });
-  const save = el('button', { className: 'gold', textContent: 'حفظ' });
-  const cancel = el('button', { type: 'button', textContent: 'إلغاء', onclick: () => box.close() });
-  const form = el('form', {}, el('h2', { textContent: r.id ? 'تعديل المشروع' : 'ارفع شغل' }), inputs,
-    keep.map(k => el('div', {}, k.c, ' ' + k.f.name)), el('label', {}, 'صور وفيديو وملفات (لحد 50MB للملف)', picker), el('div', {}, share, ' ظاهر للزوار (أي حد معاه اللينك)'), el('div', { className: 'bar' }, save, cancel));
+  const save = el('button', { className: 'gold', textContent: 'Save' });
+  const cancel = el('button', { type: 'button', textContent: 'Cancel', onclick: () => box.close() });
+  const form = el('form', {}, el('h2', { textContent: r.id ? 'Edit project' : 'Upload work' }), inputs,
+    keep.map(k => el('div', {}, k.c, ' ' + k.f.name)), el('label', {}, 'Images, videos and files (up to 50MB each)', picker), el('div', {}, share, ' Visible to visitors (anyone with the link)'), el('div', { className: 'bar' }, save, cancel));
   form.onsubmit = async e => {
     e.preventDefault();
     const big = [...picker.files].find(f => f.size > 50 * 1024 * 1024);
-    if (big) return alert(`${big.name} أكبر من 50MB`);
+    if (big) return alert(`${big.name} is larger than 50MB`);
     save.disabled = cancel.disabled = true;
     const uploaded = [];
     try {
@@ -117,7 +117,7 @@ function edit(r = {}) {
       data.files = keep.filter(k => k.c.checked).map(k => k.f);
       const list = [...picker.files];
       for (const [n, file] of list.entries()) {
-        save.textContent = `بيرفع ${n + 1} من ${list.length}...`;
+        save.textContent = `Uploading ${n + 1} of ${list.length}...`;
         const path = `${crypto.randomUUID()}.${file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin'}`;
         check(await db.storage.from('archive').upload(path, file));
         uploaded.push(path);
@@ -131,7 +131,7 @@ function edit(r = {}) {
       location.hash = 'p/' + saved.id; route();
     } finally {
       if (uploaded.length) await db.storage.from('archive').remove(uploaded);
-      save.disabled = cancel.disabled = false; save.textContent = 'حفظ';
+      save.disabled = cancel.disabled = false; save.textContent = 'Save';
     }
   };
   box.oncancel = e => { if (save.disabled) e.preventDefault(); };
@@ -146,14 +146,14 @@ function route() {
 }
 
 function login() {
-  const email = el('input', { type: 'email', placeholder: 'الإيميل', required: true }), pass = el('input', { type: 'password', placeholder: 'كلمة السر', required: true });
+  const email = el('input', { type: 'email', placeholder: 'Email', required: true }), pass = el('input', { type: 'password', placeholder: 'Password', required: true });
   box.oncancel = null;
   box.replaceChildren(el('form', { onsubmit: async e => {
     e.preventDefault();
     check(await db.auth.signInWithPassword({ email: email.value, password: pass.value }));
     location.reload();
-  } }, el('h2', { textContent: 'دخول الفريق' }), email, pass, el('button', { className: 'gold', textContent: 'دخول' }),
-    el('button', { type: 'button', textContent: 'إلغاء', onclick: () => box.close() })));
+  } }, el('h2', { textContent: 'Team sign in' }), email, pass, el('button', { className: 'gold', textContent: 'Sign in' }),
+    el('button', { type: 'button', textContent: 'Cancel', onclick: () => box.close() })));
   box.showModal();
 }
 
@@ -161,11 +161,11 @@ async function start() {
   const { data: { session } } = await db.auth.getSession();
   if (session) {
     member = check(await db.rpc('is_archive_member'));
-    if (!member) { await db.auth.signOut(); alert('الحساب ده مش مضاف لفريق الأرشيف.'); }
+    if (!member) { await db.auth.signOut(); alert('This account is not on the archive team.'); }
   }
   document.querySelector('header').append(el('button', member
-    ? { textContent: 'خروج', onclick: async () => { await db.auth.signOut(); location.reload(); } }
-    : { textContent: 'دخول', onclick: login }));
+    ? { textContent: 'Sign out', onclick: async () => { await db.auth.signOut(); location.reload(); } }
+    : { textContent: 'Sign in', onclick: login }));
   await load(); window.onhashchange = route; route();
 }
 start();
