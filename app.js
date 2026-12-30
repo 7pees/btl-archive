@@ -18,7 +18,7 @@ const matches = r => {
 async function load() {
   const all = [];
   for (let from = 0; ; from += 1000) {
-    const page = check(await db.from('archive_projects').select('*').order('created_at', { ascending: false }).range(from, from + 999));
+    const page = check(await db.from('_projects').select('*').order('created_at', { ascending: false }).range(from, from + 999));
     all.push(...page);
     if (page.length < 1000) break;
   }
@@ -26,7 +26,7 @@ async function load() {
   const paths = rows.flatMap(r => r.files.map(f => f.path).filter(Boolean));
   urls = {};
   for (let i = 0; i < paths.length; i += 500)
-    check(await db.storage.from('archive').createSignedUrls(paths.slice(i, i + 500), 28800)).forEach(x => urls[x.path] = x.signedUrl);
+    check(await db.storage.from('').createSignedUrls(paths.slice(i, i + 500), 28800)).forEach(x => urls[x.path] = x.signedUrl);
 }
 
 const cover = list => {
@@ -38,8 +38,8 @@ const projectCard = r => card('#p/' + r.id, [r], r.name, [r.client, r.year, memb
 
 function results(grid, count) {
   const found = rows.filter(matches), searching = query || Object.values(filters).some(Boolean);
-  count.textContent = searching ? `${found.length} projects found` : `${rows.length} projects in the archive`;
-  if (!found.length) return grid.replaceChildren(el('p', { textContent: rows.length ? 'No results. Try another word or clear the filters.' : member ? 'The archive is empty. Start with "Upload work".' : 'No work is on display yet.' }));
+  count.textContent = searching ? `${found.length} projects found` : `${rows.length} projects in the `;
+  if (!found.length) return grid.replaceChildren(el('p', { textContent: rows.length ? 'No results. Try another word or clear the filters.' : member ? 'The  is empty. Start with "Upload work".' : 'No work is on display yet.' }));
   if (searching) return grid.replaceChildren(...found.map(projectCard));
   grid.replaceChildren(...values(group).map(v => {
     const list = rows.filter(r => valueOf(r, group) === v);
@@ -85,9 +85,9 @@ function project(r) {
 
 async function remove(r) {
   if (!confirm(`Delete "${r.name}" and all its files?`)) return;
-  check(await db.from('archive_projects').delete().eq('id', r.id));
+  check(await db.from('_projects').delete().eq('id', r.id));
   const paths = r.files.map(f => f.path).filter(Boolean);
-  if (paths.length) check(await db.storage.from('archive').remove(paths));
+  if (paths.length) check(await db.storage.from('').remove(paths));
   await load(); location.hash = '';
 }
 
@@ -119,18 +119,18 @@ function edit(r = {}) {
       for (const [n, file] of list.entries()) {
         save.textContent = `Uploading ${n + 1} of ${list.length}...`;
         const path = `${crypto.randomUUID()}.${file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin'}`;
-        check(await db.storage.from('archive').upload(path, file));
+        check(await db.storage.from('').upload(path, file));
         uploaded.push(path);
         data.files.push({ name: file.name, path, type: file.type });
       }
-      const saved = check(await (r.id ? db.from('archive_projects').update(data).eq('id', r.id) : db.from('archive_projects').insert(data)).select().single());
+      const saved = check(await (r.id ? db.from('_projects').update(data).eq('id', r.id) : db.from('_projects').insert(data)).select().single());
       uploaded.length = 0;
       const gone = keep.filter(k => !k.c.checked && k.f.path).map(k => k.f.path);
-      if (gone.length) check(await db.storage.from('archive').remove(gone));
+      if (gone.length) check(await db.storage.from('').remove(gone));
       await load(); box.close();
       location.hash = 'p/' + saved.id; route();
     } finally {
-      if (uploaded.length) await db.storage.from('archive').remove(uploaded);
+      if (uploaded.length) await db.storage.from('').remove(uploaded);
       save.disabled = cancel.disabled = false; save.textContent = 'Save';
     }
   };
@@ -160,8 +160,8 @@ function login() {
 async function start() {
   const { data: { session } } = await db.auth.getSession();
   if (session) {
-    member = check(await db.rpc('is_archive_member'));
-    if (!member) { await db.auth.signOut(); alert('This account is not on the archive team.'); }
+    member = check(await db.rpc('is__member'));
+    if (!member) { await db.auth.signOut(); alert('This account is not on the  team.'); }
   }
   document.querySelector('header').append(el('button', member
     ? { textContent: 'Sign out', onclick: async () => { await db.auth.signOut(); location.reload(); } }

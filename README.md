@@ -5,7 +5,7 @@
 
 ## التشغيل
 1. Supabase > SQL Editor: شغّل `setup.sql` مرة واحدة.
-2. Authentication > Users > Add user لكل فرد، وبعدين شغّل سطر `insert into archive_team` اللي في آخر `setup.sql` بإيميلاتهم.
+2. Authentication > Users > Add user لكل فرد، وبعدين شغّل سطر `insert into _team` اللي في آخر `setup.sql` بإيميلاتهم.
 3. (اختياري) شغّل `import-old.sql` لنسخ مشاريع الموقع القديم.
 4. ارفع الفولدر على Netlify أو Vercel (static site). ده اللينك.
 
